@@ -9,6 +9,7 @@
 <header class="top-nav">
     <div class="logo">AI Medical Platform</div>
     <div class="nav-right">
+        <a href="/auth/change-password" class="btn small">Change Password</a>
         <a href="/logout" class="logout">Logout</a>
     </div>
 </header>
@@ -22,29 +23,35 @@
         </p>
 
         <!-- ACTION GRID -->
-<div class="two-column" style="margin-top: 30px;">
+        <div class="two-column" style="margin-top: 30px;">
 
-    <div class="section-box">
-        <div class="admin-actions-vertical">
-            <a href="/admin/create-user" class="btn">➕ Create User</a>
-            <a href="/admin/users" class="btn">👥 View All Users</a>
+            <div class="section-box">
+                <div class="admin-actions-vertical">
+                    <a href="/admin/create-user" class="btn">➕ Create User</a>
+                    <a href="/admin/users" class="btn">👥 View All Users</a>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <div class="admin-actions-vertical">
+                    <a href="/admin/medical-feedback" class="btn">
+                        🧠 View AI Accuracy Feedback
+                    </a>
+                    <a href="/admin/analytics" class="btn">
+                        📈 View Analytics
+                    </a>
+                </div>
+            </div>
+
         </div>
-    </div>
+        <!-- END GRID -->
 
-    <div class="section-box">
-        <div class="admin-actions-vertical">
-            <a href="/admin/medical-feedback" class="btn">
-                🧠 View AI Accuracy Feedback
-            </a>
-            <a href="/admin/analytics" class="btn">
-                📈 View Analytics
-            </a>
+        {% if current_user.must_change_password %}
+        <div class="alert warning">
+            You must change your password.
+            <a href="/auth/change-password">Change Now</a>
         </div>
-    </div>
-
-</div>
-<!-- END GRID -->
-
+        {% endif %}
 
     </div>
 

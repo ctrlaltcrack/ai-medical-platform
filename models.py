@@ -1,17 +1,39 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Float, Boolean
 from datetime import datetime
+from sqlalchemy import DateTime
 from database import Base
 from sqlalchemy.orm import relationship
 class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
+
     name = Column(String, nullable=False)
     age = Column(Integer, nullable=False)
     gender = Column(String, nullable=False)
-    email = Column(String, unique=True, index=True, nullable=False)
+
+    email = Column(String, unique=True, nullable=False)
     password = Column(String, nullable=False)
+
     role = Column(String, nullable=False)
+    must_change_password = Column(Boolean, default=False)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    last_activity = Column(DateTime, default=datetime.utcnow)
+
+class OTPVerification(Base):
+    __tablename__ = "otp_verification"
+
+    otp_id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    otp_hash = Column(String, nullable=False)
+    expiry_time = Column(DateTime, nullable=False)
+    is_used = Column(Boolean, default=False)
+
+
 class AIPrediction(Base):
     __tablename__ = "ai_predictions"
 

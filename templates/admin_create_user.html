@@ -28,8 +28,8 @@
     </p>
     {% endif %}
 
-    <form method="post" action="/admin/create-user">
-        <input type="text" name="name" placeholder="Full Name" required>
+    <form action="/admin/create-user" method="post">
+        Name: <input type="text" name="name" required><br><br>
         <input type="number" name="age" placeholder="Age" required>
 
         <select name="gender" required>
@@ -45,7 +45,8 @@
         <select name="role" required>
             <option value="" disabled selected>Select Role</option>
             <option value="doctor">Doctor</option>
-            <option value="transaction">Transaction Manager</option>
+            <option value="transaction_manager">Transaction Manager</option>
+
         </select>
 
         <button type="submit" class="btn">➕ Create User</button>

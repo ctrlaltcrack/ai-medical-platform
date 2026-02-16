@@ -1,28 +1,73 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>AI Medical Platform</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const bar = document.createElement("div");
-    bar.style.width = "100%";
-    bar.style.background = "#0b3d91";
-    bar.style.padding = "10px";
-    bar.style.textAlign = "right";
-    bar.innerHTML = '<a href="/logout" style="color:white;font-weight:bold;text-decoration:none;">Logout</a>';
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    document.body.insertBefore(bar, document.body.firstChild);
-});
-</script>
-<body>
-    <nav style="padding:10px;background:#ddd">
-        <a href="/">Home</a> |
-        <a href="/logout">Logout</a>
-    </nav>
-    <div style="padding:20px;">
-        {% block content %}{% endblock %}
+    <link rel="stylesheet" href="/static/style.css">
+
+    <style>
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            z-index: 9999;
+            text-align: center;
+            padding: 10px 0;
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="{% block body_class %}{% endblock %}"></body>
+
+    <!-- Loader -->
+    <div id="loader">
+        <div class="spinner"></div>
     </div>
+
+    <!-- Page Content -->
+    <div class="page-content">
+    {% block content %}{% endblock %}
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-links">
+            <a href="/about" target="_blank">About Us</a>
+            <a href="/contact" target="_blank">Contact Us</a>
+            <a href="/privacy" target="_blank">Privacy Policy</a>
+            <a href="/terms" target="_blank">Terms & Conditions</a>
+            <a href="/disclaimer" target="_blank">Medical Disclaimer</a>
+            <a href="/faq" target="_blank">FAQs</a>
+            <a href="/patient-guidelines" target="_blank">Patient Guidelines</a>
+            <a href="/doctor-guidelines" target="_blank">Doctor Guidelines</a>
+            <a href="/refund-policy" target="_blank">Refund & Cancellation</a>
+            <a href="/support" target="_blank">Help & Support</a>
+        </div>
+
+        <div class="footer-bottom">
+            © 2026 AI Medical Consultancy & Virtual Doctor Platform
+        </div>
+    </footer>
+    <script>
+    // Nav shadow on scroll
+    window.addEventListener("scroll", function() {
+        const nav = document.querySelector("nav");
+        if (nav){
+            nav.style.boxShadow = window.scrollY > 10 
+                ? "0 2px 10px rgba(0,0,0,0.15)" 
+                : "none";
+        }
+    });
+
+    // Loader function (used by Predict button)
+    function showLoader() {
+        document.getElementById("loader").style.display = "block";
+    }
+    </script>
+
 </body>
 </html>

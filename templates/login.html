@@ -2,52 +2,40 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{ role|capitalize }} Login</title>
+    <title>Login</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <link rel="stylesheet" href="/static/style.css">
 </head>
 
 <body class="auth-page">
 
     <div class="card">
-        <h2>{{ role|capitalize }} Login</h2>
+        <h2>Login</h2>
 
         <p class="sub-text">
-            Please enter your credentials to continue.
+            Enter your email and password to receive an OTP.
         </p>
 
-        {% if success %}
-        <div class="alert success">
-            Registration successful. Please login to continue.
-        </div>
-        {% endif %}
+        <form method="post" action="/auth/login">
 
-        {% if error %}
-        <div class="alert error">
-            Invalid email or password. Please try again.
-        </div>
-        {% endif %}
+            <label>Email address</label>
+            <input type="email" name="email" required>
 
-        <form method="post" action="/login">
+            <label>Password</label>
+            <input type="password" name="password" required>
             <input type="hidden" name="role" value="{{ role }}">
+            <button type="submit" class="btn">Send OTP</button>
+            {% if role == "patient" %}
+            <p style="margin-top:15px; text-align:center;">
+                New here?
+                <a href="/register" style="color:#4b0082; font-weight:600;">
+                    Register as Patient
+                </a>
+            </p>
+            {% endif %}
 
-            <label for="email">Email address</label>
-            <input id="email" type="email" name="email" required>
-
-            <label for="password">Password</label>
-            <input id="password" type="password" name="password" required>
-
-            <button type="submit" class="btn">Login</button>
         </form>
 
-        {% if role == "patient" %}
-        <p class="note center">
-            New patient?
-            <a href="/register"><strong>Register here</strong></a>
-        </p>
-        {% endif %}
-    
     </div>
 
 </body>

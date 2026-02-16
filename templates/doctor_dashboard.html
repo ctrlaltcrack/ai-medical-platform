@@ -8,6 +8,7 @@
 <header class="top-nav">
     <div class="logo">AI Medical Platform</div>
     <div class="nav-right">
+        <a href="/auth/change-password" class="btn small">Change Password</a>
         <a href="/logout" class="logout">Logout</a>
     </div>
 </header>
@@ -27,6 +28,12 @@
              Submit Medical Feedback
         </a>
     </div>
+    {% if current_user.must_change_password %}
+    <div class="alert warning">
+        You must change your password.
+        <a href="/auth/change-password">Change Now</a>
+    </div>
+    {% endif %}
 
     <p class="note">
         ⚠️ AI predictions are assistive only and must be clinically verified.

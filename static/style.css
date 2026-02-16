@@ -1007,3 +1007,94 @@ main {
     background-color: #f5f6f7 !important;
     color: #333 !important;
 }
+/* ========== PAGE FADE IN ========== */
+body {
+    animation: fadeIn 0.6s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ========== BUTTON HOVER ========== */
+button, .btn {
+    transition: all 0.3s ease;
+}
+
+button:hover, .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+/* ========== CARD HOVER ========== */
+.card {
+    transition: 0.3s ease;
+}
+
+.card:hover {
+    transform: scale(1.02);
+}
+
+/* ========== SMOOTH SCROLL ========== */
+html {
+    scroll-behavior: smooth;
+}
+
+/* ========== INPUT FOCUS GLOW ========== */
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #4CAF50;
+    box-shadow: 0 0 8px rgba(76, 175, 80, 0.3);
+}
+
+/* ========== LOADER SPINNER ========== */
+.spinner {
+  border: 6px solid #f3f3f3;
+  border-top: 6px solid #4CAF50;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 20px auto;
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+/* ========== HEADER SHADOW ON SCROLL ========== */
+header {
+    transition: 0.3s;
+}
+
+header.scrolled {
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+/* Footer always visible on index without scroll */
+body:has(.hero) .site-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: white;
+}
+/* Proper page layout so footer is always visible */
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+.page-content {
+    min-height: calc(100vh - 140px); /* space for footer */
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.site-footer {
+    width: 100%;
+    background: #f5f5f5;
+    padding: 15px 0;
+    text-align: center;
+}

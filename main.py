@@ -1,9 +1,10 @@
+from routers.auth import get_current_user
+from utils.security import get_password_hash
 from fastapi import FastAPI, Request, Form, Depends, Cookie, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
-from passlib.context import CryptContext
 from jose import jwt, JWTError
 from datetime import datetime, timedelta
 from models import  Payment, Prescription, AIPrediction
@@ -26,6 +27,30 @@ from database import engine, SessionLocal
 from models import Base, User
 from models import *
 Base.metadata.create_all(bind=engine)
+from utils.security import get_password_hash
+from models import User
+
+def seed_admin():
+    db = SessionLocal()
+    admin_exists = db.query(User).filter(User.role == "admin").first()
+
+    if not admin_exists:
+        admin = User(
+            name="Super Admin",
+            age=35,
+            gender="M",
+            email="admin@hospital.com",
+            password=get_password_hash("admin123"),
+            role="admin",
+            must_change_password=False
+        )
+        db.add(admin)
+        db.commit()
+        print("✅ Default admin created: admin@hospital.com / admin123")
+
+    db.close()
+
+seed_admin()
 
 def analyze_symptoms_text(symptom_text: str):
     text = symptom_text.lower()
@@ -60,11 +85,15 @@ def analyze_symptoms_text(symptom_text: str):
         "confidence": "50%",
         "recommendation": "Monitor symptoms and consult a doctor if they persist."
     }
+
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 app = FastAPI(title="AI Medical Consultancy & Virtual Doctor Platform")
+from routers.auth import router as auth_router
+app.include_router(auth_router, prefix="/auth", tags=["Auth"])
+
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
@@ -109,65 +138,6 @@ def refund_policy(request: Request):
 def support(request: Request):
     return templates.TemplateResponse("support.html", {"request": request, "title": "Help & Support"})
 
-
-# --------------------------------------------------
-# PASSWORD HASHING
-# --------------------------------------------------
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-def hash_password(password: str):
-    # bcrypt limit is 72 bytes
-    return pwd_context.hash(password[:72])
-def verify_password(plain_password, hashed_password):
-    return pwd_context.verify(plain_password[:72], hashed_password)
-@app.on_event("startup")
-def create_default_users():
-    db = SessionLocal()
-
-    admin = db.query(User).filter(User.email == "admin@gmail.com").first()
-    if not admin:
-        admin = User(
-            name="System Admin",     # ✅ REQUIRED
-            age=35,                  # ✅ REQUIRED
-            gender="Other",          # ✅ REQUIRED
-            email="admin@gmail.com",
-            password=hash_password("admin123"),
-            role="admin"
-        )
-        db.add(admin)
-        db.commit()
-
-    db.close()
-
-
-    print("✅ Default users created")
-
-app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
-
-Base.metadata.create_all(bind=engine)
-
-# --------------------------------------------------
-# JWT CONFIG
-# --------------------------------------------------
-
-SECRET_KEY = "very-secret-key-change-later"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
-
-def create_access_token(data: dict):
-    to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-
-def verify_token(token: str):
-    try:
-        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
-        return None
-
 # --------------------------------------------------
 # DATABASE SESSION
 # --------------------------------------------------
@@ -178,21 +148,6 @@ def get_db():
         yield db
     finally:
         db.close()
-
-# --------------------------------------------------
-# AUTH DEPENDENCY
-# --------------------------------------------------
-
-def get_current_user(access_token: str = Cookie(None)):
-    if not access_token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-
-    payload = verify_token(access_token)
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
-    return payload
-
 # --------------------------------------------------
 # ROUTES
 # --------------------------------------------------
@@ -200,65 +155,9 @@ def get_current_user(access_token: str = Cookie(None)):
 @app.get("/", response_class=HTMLResponse)
 def welcome(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
-
-# ---------------- LOGIN ---------------- #
-
 @app.get("/login", response_class=HTMLResponse)
-def login_page(
-    request: Request,
-    role: str,
-    success: str = None,
-    error: str = None
-):
-    return templates.TemplateResponse(
-        "login.html",
-        {
-            "request": request,
-            "role": role,
-            "success": success,
-            "error": error
-        }
-    )
-
-@app.post("/login")
-def login(
-    role: str = Form(...),
-    email: str = Form(...),
-    password: str = Form(...),
-    db: Session = Depends(get_db)
-):
-    user = db.query(User).filter(
-        User.email == email,
-        User.role == role
-    ).first()
-
-    if not user or not verify_password(password, user.password):
-        return RedirectResponse(
-            url=f"/login?role={role}&error=1",
-            status_code=302
-        )
-
-    token = create_access_token(
-    data={
-        "sub": user.email,
-        "role": user.role,
-        "id": user.id
-    }
-)
-
-
-    response = RedirectResponse(
-        url=f"/{role}/dashboard",
-        status_code=302
-    )
-    response.set_cookie(
-        key="access_token",
-        value=token,
-        httponly=True,
-        samesite="lax",
-        path="/"
-    )
-    return response
+def public_login_redirect(role: str = "patient"):
+    return RedirectResponse(url=f"/auth/login?role={role}", status_code=302)
 
 # ---------------- REGISTER (PATIENT ONLY) ---------------- #
 
@@ -278,6 +177,7 @@ def register(
     password: str = Form(...),
     db: Session = Depends(get_db)
 ):
+
     existing_user = db.query(User).filter(User.email == email).first()
     if existing_user:
         return RedirectResponse(
@@ -286,21 +186,23 @@ def register(
         )
 
     new_user = User(
-        name=name,
-        age=age,
-        gender=gender,
-        email=email,
-        password=hash_password(password),
-        role="patient"
+    name=name,
+    age=age,
+    gender=gender,
+    email=email,
+    password=get_password_hash(password),
+    role="patient",
+    must_change_password=False
     )
+
 
     db.add(new_user)
     db.commit()
 
     return RedirectResponse(
-        url="/login?role=patient&success=1",
-        status_code=302
-    )
+    url="/auth/login?role=patient&success=1",
+    status_code=302
+)
 
 # ---------------- DASHBOARDS ---------------- #
 
@@ -322,12 +224,14 @@ def patient_dashboard(
     ).order_by(AIPrediction.id.desc()).first()
 
     return templates.TemplateResponse(
-        "patient_dashboard.html",
-        {
-            "request": request,
-            "remarks": remarks,
-            "prediction": latest_prediction
-        }
+    "patient_dashboard.html",
+    {
+        "request": request,
+        "remarks": remarks,
+        "prediction": latest_prediction,
+        "current_user": user   # ✅ ADD THIS
+    }
+
     )
 
 @app.get("/patient/payment-status/{prediction_id}", response_class=HTMLResponse)
@@ -398,14 +302,19 @@ async def submit_utr(
     # Validate UTR format
     if not typed_utr.startswith("UTR") or not typed_utr[3:].isalnum():
         raise HTTPException(status_code=400, detail="Invalid UTR format")
-
     # Duplicate UTR check
     exists = db.query(Payment).filter(Payment.utr == typed_utr).first()
     if exists:
+        payment = db.query(Payment).filter(Payment.id == payment_id).first()
+        prescription = db.query(Prescription).filter(
+            Prescription.id == payment.prescription_id
+        ).first()
+
         return RedirectResponse(
-            url=f"/patient/payment-status/{payment_id}?error=utr_exists",
+            url=f"/patient/payment-status/{prescription.prediction_id}?error=utr_exists",
             status_code=302
         )
+
     ocr_utr = None
     contents = None
 
@@ -421,10 +330,16 @@ async def submit_utr(
             ocr_utr = match.group(1).strip()
 
     if ocr_utr and ocr_utr != typed_utr:
+        payment = db.query(Payment).filter(Payment.id == payment_id).first()
+        prescription = db.query(Prescription).filter(
+            Prescription.id == payment.prescription_id
+        ).first()
+
         return RedirectResponse(
-            url=f"/patient/payment-status/{payment_id}?error=utr_mismatch",
+            url=f"/patient/payment-status/{prescription.prediction_id}?error=utr_mismatch",
             status_code=302
         )
+
 
     # Fetch payment
     payment = db.query(Payment).filter(Payment.id == payment_id).first()
@@ -464,7 +379,14 @@ async def submit_utr(
 def doctor_dashboard(request: Request, user=Depends(get_current_user)):
     if user["role"] != "doctor":
         raise HTTPException(status_code=403)
-    return templates.TemplateResponse("doctor_dashboard.html", {"request": request})
+    return templates.TemplateResponse(
+    "doctor_dashboard.html",
+    {
+        "request": request,
+        "current_user": user
+    }
+)
+
 @app.get("/doctor/ai-summaries", response_class=HTMLResponse)
 def doctor_ai_summaries(
     request: Request,
@@ -740,20 +662,34 @@ def admin_analytics(
 def admin_dashboard(request: Request, user=Depends(get_current_user)):
     if user["role"] != "admin":
         raise HTTPException(status_code=403)
-    return templates.TemplateResponse("admin_dashboard.html", {"request": request})
+    return templates.TemplateResponse(
+    "admin_dashboard.html",
+    {
+        "request": request,
+        "current_user": user
+    }
+)
+
 
 @app.get("/transaction/dashboard", response_class=HTMLResponse)
 def transaction_dashboard(request: Request, user=Depends(get_current_user)):
-    if user["role"] != "transaction":
+    if user["role"] != "transaction_manager":
         raise HTTPException(status_code=403)
-    return templates.TemplateResponse("transaction_dashboard.html", {"request": request})
+    return templates.TemplateResponse(
+    "transaction_dashboard.html",
+    {
+        "request": request,
+        "current_user": user
+    }
+)
+
 @app.get("/transaction/transactions", response_class=HTMLResponse)
 def view_transactions(
     request: Request,
     user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    if user["role"] != "transaction":
+    if user["role"] != "transaction_manager":
         raise HTTPException(status_code=403)
 
     payments = (
@@ -779,7 +715,7 @@ def view_invoices(
     user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    if user["role"] not in ["transaction", "admin"]:
+    if user["role"] not in ["transaction_manager", "admin"]:
         raise HTTPException(status_code=403)
 
     invoices = (
@@ -805,7 +741,7 @@ def view_pending_payments(
     user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    if user["role"] not in ["transaction", "admin"]:
+    if user["role"] not in ["transaction_manager", "admin"]:
         raise HTTPException(status_code=403)
 
     payments = (
@@ -832,7 +768,7 @@ def verify_payment(
     user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    if user["role"] not in ["transaction", "admin"]:
+    if user["role"] not in ["transaction_manager", "admin"]:
         raise HTTPException(status_code=403)
 
     payment = db.query(Payment).filter(Payment.id == payment_id).first()
@@ -869,7 +805,7 @@ def tm_verify_utr(
     db: Session = Depends(get_db),
     user=Depends(get_current_user)
 ):
-    if user["role"] not in ["transaction", "admin"]:
+    if user["role"] not in ["transaction_manager", "admin"]:
         return templates.TemplateResponse("access_denied.html", {"request": request})
 
     payment = None
@@ -935,7 +871,7 @@ def patient_profile(
     if user["role"] != "patient":
         raise HTTPException(status_code=403)
 
-    patient = db.query(User).filter(User.email == user["sub"]).first()
+    patient = db.query(User).filter(User.id == user["id"]).first()
 
     return templates.TemplateResponse(
         "patient_profile.html",
@@ -967,11 +903,6 @@ def ai_result(
         raise HTTPException(status_code=403)
 
     result = analyze_symptoms_text(symptoms)
-
-    # delete old prediction (keep latest only)
-    db.query(AIPrediction).filter(
-        AIPrediction.patient_id == user["id"]
-    ).delete()
 
     # save new prediction
     confidence_value = float(result.get("confidence", "0%").replace("%", ""))
@@ -1070,28 +1001,24 @@ def create_user_page(
             "error": error
         }
     )
-
 @app.post("/admin/create-user")
-def create_user(
+def create_user_post(
     name: str = Form(...),
     age: int = Form(...),
     gender: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
     role: str = Form(...),
-    db: Session = Depends(get_db),
-    user=Depends(get_current_user)
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db)
 ):
     if user["role"] != "admin":
         raise HTTPException(status_code=403)
 
-    if role not in ["doctor", "transaction"]:
-        raise HTTPException(status_code=400)
-
-    existing_user = db.query(User).filter(User.email == email).first()
-    if existing_user:
+    existing = db.query(User).filter(User.email == email).first()
+    if existing:
         return RedirectResponse(
-            url="/admin/create-user?error=exists",
+            url="/admin/create-user?error=1",
             status_code=302
         )
 
@@ -1100,8 +1027,9 @@ def create_user(
         age=age,
         gender=gender,
         email=email,
-        password=hash_password(password),
-        role=role
+        password=get_password_hash(password),
+        role=role,
+        must_change_password=True
     )
 
     db.add(new_user)
@@ -1111,6 +1039,7 @@ def create_user(
         url="/admin/create-user?success=1",
         status_code=302
     )
+
 
 # ---------------- ADMIN VIEW USERS ---------------- #
 
